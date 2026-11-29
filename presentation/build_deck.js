@@ -117,18 +117,17 @@ async function icon(Comp, color = "#FFFFFF") {
   s = add("Вступление");
   T(s, "Команда и роли");
   const team = [
-    [fa.FaUserTie, "[ФИО руководителя]", "Руководитель проекта", "Постановка задачи, проверка расчётов, MVP-сервис, презентация, репозиторий"],
-    [fa.FaCode, "Калиткин Даниил", "Разработчик", "Парсинг архива .xls, единая модель данных «Пациенты — Визиты — Услуги», справочник категорий"],
+    [fa.FaCode, "Калиткин Даниил", "Разработчик", "Парсинг архива .xls, единая модель данных, проверка расчётов, MVP-сервис, презентация, репозиторий"],
     [fa.FaChartBar, "Родников Андрей", "Аналитик", "LTV, возвраты, сезонность, экономика услуг, сегментация пациентов"],
     [fa.FaCalculator, "Черепанцев Александр", "Аналитик", "Выбор пилота, сценарии, окупаемость и дизайн A/B-теста"],
   ];
-  for (let i = 0; i < 4; i++) {
-    const x = 0.6 + i * 3.1;
-    card(s, x, 1.6, 2.85, 4.6);
-    await circleIcon(s, team[i][0], x + 0.3, 1.9, 0.8, i === 0 ? C.accent2 : C.accent1);
-    txt(s, team[i][1], { x: x + 0.3, y: 2.95, w: 2.35, h: 0.8, fontSize: 18, bold: true, color: C.text2 });
-    txt(s, team[i][2], { x: x + 0.3, y: 3.75, w: 2.35, h: 0.4, fontSize: 14, bold: true, color: C.accent1 });
-    txt(s, team[i][3], { x: x + 0.3, y: 4.25, w: 2.35, h: 1.8, fontSize: 13, color: C.text1 });
+  for (let i = 0; i < 3; i++) {
+    const x = 0.6 + i * 4.15;
+    card(s, x, 1.6, 3.8, 4.6);
+    await circleIcon(s, team[i][0], x + 0.35, 1.9, 0.8, C.accent1);
+    txt(s, team[i][1], { x: x + 0.35, y: 2.95, w: 3.1, h: 0.5, fontSize: 20, bold: true, color: C.text2 });
+    txt(s, team[i][2], { x: x + 0.35, y: 3.5, w: 3.1, h: 0.4, fontSize: 15, bold: true, color: C.accent1 });
+    txt(s, team[i][3], { x: x + 0.35, y: 4.05, w: 3.1, h: 2.0, fontSize: 15, color: C.text1 });
   }
   txt(s, "Роли распределили на первом этапе: данные → аналитика → бизнес-модель → продукт", { x: 0.6, y: 6.45, w: 12.1, h: 0.35, fontSize: 12, color: MUTED, italic: true });
 
