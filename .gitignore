@@ -1,0 +1,21 @@
+# Сырые данные и всё, что содержит строки пациентов
+anonymized/
+*.xls
+*.xlsx
+*.csv
+*.docx
+!data/service_catalog.csv
+data/processed/
+out/
+ilfa_analytics/analytics/*.csv
+ilfa_analytics/analytics/figures.pdf
+
+# Окружение
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.vscode/
+.pytest_cache/
+node_modules/
+presentation/*.pdf
