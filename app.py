@@ -5,8 +5,8 @@
 """
 from __future__ import annotations
 
-from datetime import date
-from pathlib import Path
+
+
 
 import numpy as np
 import pandas as pd
@@ -14,7 +14,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from ilfa import CACHE, DEFAULT_RAW, ingest
+from ilfa.demo import demo_tables
 from ilfa import analytics as A
 from ilfa import economics as E
 from ilfa.model import build, pilot_hygiene, short_doctor
@@ -50,51 +50,17 @@ def to_csv(df: pd.DataFrame) -> bytes:
 
 # ------------------------------------------------------------------ данные
 
-@st.cache_data(show_spinner="Читаю архив карточек…")
-def raw_tables(raw_dir: str, token: int):
-    cache = CACHE
-    if token or not (cache / "visits.parquet").exists():
-        return ingest(Path(raw_dir), cache)
-    return (pd.read_parquet(cache / "visits.parquet"), pd.read_parquet(cache / "items.parquet"),
-            pd.read_parquet(cache / "issues.parquet"))
+@st.cache_resource
+def demo_dataset():
+    visits, items, issues = demo_tables()
+    ds = build(visits, items, issues=issues)
+    triggers = detect(ds)
+    return ds, triggers, build_offers(ds, triggers)
 
 
-@st.cache_resource(show_spinner="Строю профили пациентов и поводы…")
-def dataset(raw_dir: str, token: int, cutoff: date):
-    v, i, q = raw_tables(raw_dir, token)
-    ds = build(v, i, cutoff=pd.Timestamp(cutoff), issues=q)
-    trig = detect(ds)
-    offers = build_offers(ds, trig)
-    return ds, trig, offers
-
-
-with st.sidebar:
-    st.markdown("## 🦷 Ильфа")
-    st.caption("Маркетинг, который помнит каждого пациента")
-    raw_dir = st.text_input("Папка с выгрузкой .xls", str(DEFAULT_RAW))
-    if "token" not in st.session_state:
-        st.session_state.token = 0
-    uploaded = st.file_uploader("Добавить новые карточки «Визит № N.xls»", type=["xls"], accept_multiple_files=True)
-    if uploaded and st.button(f"Загрузить {len(uploaded)} файл(ов) и пересчитать", width="stretch"):
-        Path(raw_dir).mkdir(parents=True, exist_ok=True)
-        for f in uploaded:
-            (Path(raw_dir) / Path(f.name).name).write_bytes(f.getbuffer())
-        st.session_state.token += 1
-        st.cache_resource.clear()
-    if st.button("Перечитать архив", width="stretch"):
-        st.session_state.token += 1
-        st.cache_resource.clear()
-
-    try:
-        v0, _, _ = raw_tables(raw_dir, st.session_state.token)
-    except FileNotFoundError as exc:
-        st.error(str(exc))
-        st.stop()
-    max_day = v0["дата_визита"].max().date()
-    cutoff = st.date_input("Дата расчёта", max_day, min_value=v0["дата_визита"].min().date(), max_value=max_day,
-                           help="«Сегодня» для расчёта пауз и сроков. По умолчанию — последняя дата в выгрузке.")
-
-ds, triggers, offers = dataset(raw_dir, st.session_state.token, cutoff)
+ds, triggers, offers = demo_dataset()
+st.sidebar.header("🦷 Ильфа")
+st.sidebar.info("Демо для жюри. Все пациенты, визиты и суммы вымышлены.")
 P = ds.patients
 
 st.title("Ильфа · маркетинг, который помнит каждого пациента")
@@ -329,7 +295,7 @@ with tabs[4]:
 * Чтобы окупить **{rub(budget)}**, нужно вернуть **{need}** доп. пациентов — это **+{pct(need / len(w1))}** к конверсии волны 1.
 * Исторически после первой гигиены за 180 дн. возвращаются ~55% — значит, **45% уходят без напоминания**.
 * Размер выборки: чтобы статистически увидеть прирост возврата 45% → 60%, нужно **{E.ab_sample_size(.45, .15)}**
-  пациентов в каждой группе. 78 человек хватит для проверки процесса, а для вывода об эффекте —
+  пациентов в каждой группе. Небольшой пилот подходит для проверки процесса, а для вывода об эффекте —
   объединяем поводы гигиены по всей базе (сейчас к отправке **{offers['повод'].isin(['hygiene_recall', 'hygiene_caries', 'implant_care']).sum()}** пациентов).
 """)
     seed = st.number_input("Seed случайного разбиения", 0, 9999, 42)
