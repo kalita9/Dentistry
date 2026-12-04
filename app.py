@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+import os
+from ilfa.demo import demo_tables
 from datetime import date
 from pathlib import Path
 
@@ -52,6 +54,8 @@ def to_csv(df: pd.DataFrame) -> bytes:
 
 @st.cache_data(show_spinner="Читаю архив карточек…")
 def raw_tables(raw_dir: str, token: int):
+    if raw_dir == 'demo' and demo_mode:
+        return demo_tables()
     cache = CACHE
     if token or not (cache / "visits.parquet").exists():
         return ingest(Path(raw_dir), cache)
@@ -68,22 +72,29 @@ def dataset(raw_dir: str, token: int, cutoff: date):
     return ds, trig, offers
 
 
+demo_mode = not (DEFAULT_RAW.is_dir() or (CACHE / 'visits.parquet').exists()) and 'ILFA_RAW_DIR' not in os.environ
+
 with st.sidebar:
     st.markdown("## 🦷 Ильфа")
     st.caption("Маркетинг, который помнит каждого пациента")
-    raw_dir = st.text_input("Папка с выгрузкой .xls", str(DEFAULT_RAW))
-    if "token" not in st.session_state:
+    if demo_mode:
+        raw_dir = 'demo'
         st.session_state.token = 0
-    uploaded = st.file_uploader("Добавить новые карточки «Визит № N.xls»", type=["xls"], accept_multiple_files=True)
-    if uploaded and st.button(f"Загрузить {len(uploaded)} файл(ов) и пересчитать", width="stretch"):
-        Path(raw_dir).mkdir(parents=True, exist_ok=True)
-        for f in uploaded:
-            (Path(raw_dir) / Path(f.name).name).write_bytes(f.getbuffer())
-        st.session_state.token += 1
-        st.cache_resource.clear()
-    if st.button("Перечитать архив", width="stretch"):
-        st.session_state.token += 1
-        st.cache_resource.clear()
+        st.info('Демо для жюри. Все пациенты и визиты вымышлены.')
+    else:
+        raw_dir = st.text_input("Папка с выгрузкой .xls", str(DEFAULT_RAW))
+        if "token" not in st.session_state:
+            st.session_state.token = 0
+        uploaded = st.file_uploader("Добавить новые карточки «Визит № N.xls»", type=["xls"], accept_multiple_files=True)
+        if uploaded and st.button(f"Загрузить {len(uploaded)} файл(ов) и пересчитать", width="stretch"):
+            Path(raw_dir).mkdir(parents=True, exist_ok=True)
+            for f in uploaded:
+                (Path(raw_dir) / Path(f.name).name).write_bytes(f.getbuffer())
+            st.session_state.token += 1
+            st.cache_resource.clear()
+        if st.button("Перечитать архив", width="stretch"):
+            st.session_state.token += 1
+            st.cache_resource.clear()
 
     try:
         v0, _, _ = raw_tables(raw_dir, st.session_state.token)
@@ -91,7 +102,7 @@ with st.sidebar:
         st.error(str(exc))
         st.stop()
     max_day = v0["дата_визита"].max().date()
-    cutoff = st.date_input("Дата расчёта", max_day, min_value=v0["дата_визита"].min().date(), max_value=max_day,
+    cutoff = max_day if demo_mode else st.date_input("Дата расчёта", max_day, min_value=v0["дата_визита"].min().date(), max_value=max_day,
                            help="«Сегодня» для расчёта пауз и сроков. По умолчанию — последняя дата в выгрузке.")
 
 ds, triggers, offers = dataset(raw_dir, st.session_state.token, cutoff)
